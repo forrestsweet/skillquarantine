@@ -105,7 +105,7 @@ Examples:
 
 ```sh
 skillgate examine ./my-untrusted-skill
-skillgate examine forrestsweet/skillgate@v0.1.0 \
+skillgate examine forrestsweet/skillgate@v0.1.1 \
   --path examples/clean-skill --fail-on high --json
 ```
 

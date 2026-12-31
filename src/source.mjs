@@ -161,6 +161,17 @@ function parseLsRemote(stdout) {
   return { refs, symref };
 }
 
+function expandLsRemotePatterns(patterns) {
+  const expanded = [];
+  for (const pattern of patterns) {
+    expanded.push(pattern);
+    if (pattern.startsWith("refs/tags/") && !pattern.endsWith("^{}")) {
+      expanded.push(`${pattern}^{}`);
+    }
+  }
+  return [...new Set(expanded)];
+}
+
 async function gitLsRemote(repositoryUrl, options, patterns = []) {
   try {
     const { stdout } = await execFileAsync(
@@ -184,7 +195,8 @@ async function gitLsRemote(repositoryUrl, options, patterns = []) {
 }
 
 export async function resolveGithubRef(owner, repo, requestedRef, options = {}) {
-  const repositoryUrl = `https://github.com/${owner}/${repo}.git`;
+  const repositoryUrl =
+    options.repositoryUrl || `https://github.com/${owner}/${repo}.git`;
   if (!requestedRef) {
     const result = await gitLsRemote(repositoryUrl, ["--symref"], ["HEAD"]);
     const commit = result.refs.get("HEAD");
@@ -206,7 +218,11 @@ export async function resolveGithubRef(owner, repo, requestedRef, options = {}) 
   const candidates = ref.startsWith("refs/")
     ? [ref]
     : [ref, `refs/heads/${ref}`, `refs/tags/${ref}`];
-  const result = await gitLsRemote(repositoryUrl, [], candidates);
+  const result = await gitLsRemote(
+    repositoryUrl,
+    [],
+    expandLsRemotePatterns(candidates)
+  );
 
   if (!ref.startsWith("refs/")) {
     const branch = result.refs.get(`refs/heads/${ref}`);
@@ -274,7 +290,7 @@ async function downloadGithubArchive(owner, repo, commit) {
     response = await fetch(url, {
       redirect: "error",
       headers: {
-        "user-agent": "skillgate/0.1.0 (+https://github.com/forrestsweet/skillgate)",
+        "user-agent": "skillgate/0.1.1 (+https://github.com/forrestsweet/skillgate)",
         accept: "application/gzip",
         "accept-encoding": "identity"
       },

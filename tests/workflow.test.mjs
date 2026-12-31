@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import test from "node:test";
 import {
   chmod,
@@ -10,6 +11,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 
 import { diffManifests } from "../src/diff.mjs";
 import { UsageError } from "../src/errors.mjs";
@@ -19,6 +21,7 @@ import {
   uninstallSkill,
   verifyInstalledSkills
 } from "../src/install.mjs";
+import { resolveGithubRef } from "../src/source.mjs";
 import { loadManifest, loadQuarantine } from "../src/store.mjs";
 import { LIMITS, readJsonFile, readRegularFileNoFollow } from "../src/util.mjs";
 import { examineSource } from "../src/workflow.mjs";
@@ -30,6 +33,16 @@ import {
   runCli,
   writeTree
 } from "./helpers.mjs";
+
+const execFileAsync = promisify(execFile);
+
+async function git(args, cwd) {
+  const { stdout } = await execFileAsync("git", args, {
+    cwd,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }
+  });
+  return stdout.trim();
+}
 
 test("examine stores a portable manifest and loadQuarantine verifies all bytes", async (t) => {
   const home = await makeTempDir();
@@ -500,6 +513,43 @@ test("GitHub reference parser validates owner/repo shapes", async () => {
   assert.equal(parseGithubReference("../local/path"), null);
   assert.equal(parseGithubReference("-bad/repo"), null);
   assert.equal(parseGithubReference("owner/repo with space"), null);
+});
+
+test("annotated tags resolve to their peeled commit", async (t) => {
+  const root = await makeTempDir();
+  await cleanupTemp(t, root);
+  const source = path.join(root, "source");
+  const remote = path.join(root, "remote.git");
+  await execFileAsync("git", ["init", "-q", source]);
+  await writeTree(source, {
+    "SKILL.md": "---\nname: tag-test\ndescription: Annotated tag fixture.\n---\n"
+  });
+  const identity = [
+    "-c",
+    "user.name=SkillGate Test",
+    "-c",
+    "user.email=skillgate@example.invalid"
+  ];
+  await git([...identity, "add", "SKILL.md"], source);
+  await git([...identity, "commit", "-q", "-m", "fixture"], source);
+  await git([...identity, "tag", "-a", "v0.1.1", "-m", "annotated fixture"], source);
+  const commit = await git(["rev-parse", "HEAD"], source);
+  const tagObject = await git(["rev-parse", "refs/tags/v0.1.1"], source);
+  await execFileAsync("git", ["init", "--bare", "-q", remote]);
+  await git(
+    ["push", "-q", remote, "HEAD:refs/heads/main", "refs/tags/v0.1.1"],
+    source
+  );
+
+  assert.notEqual(commit, tagObject);
+  for (const ref of ["v0.1.1", "refs/tags/v0.1.1"]) {
+    const resolved = await resolveGithubRef("example", "fixture", ref, {
+      repositoryUrl: remote
+    });
+    assert.equal(resolved.commit, commit);
+    assert.equal(resolved.resolvedRef, "refs/tags/v0.1.1");
+    assert.equal(resolved.requestedRef, ref);
+  }
 });
 
 test("CLI enforces risk exit codes, JSON output, approval, verification, and tamper exit 2", async (t) => {
