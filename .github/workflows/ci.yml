@@ -24,3 +24,49 @@ jobs:
       - run: npm run check
       - run: npm run smoke
       - run: npm pack --dry-run
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inspect a workspace-local clean skill
+        id: clean
+        uses: ./
+        with:
+          source: examples/clean-skill
+
+      - name: Verify the clean inspection outputs
+        env:
+          RISK_LEVEL: ${{ steps.clean.outputs.risk-level }}
+          FAILED: ${{ steps.clean.outputs.failed }}
+          EXIT_CODE: ${{ steps.clean.outputs.exit-code }}
+          MANIFEST_JSON: ${{ steps.clean.outputs.manifest-json }}
+        run: |
+          test "$RISK_LEVEL" = "none"
+          test "$FAILED" = "false"
+          test "$EXIT_CODE" = "0"
+          test -f "$MANIFEST_JSON"
+
+      - name: Inspect the pinned v0.3.0 risky fixture
+        id: risky
+        continue-on-error: true
+        uses: forrestsweet/skillquarantine@v0.3.0
+        with:
+          source: forrestsweet/skillquarantine@v0.3.0
+          path: examples/risky-skill
+          fail-on: high
+
+      - name: Verify the risky inspection gate
+        env:
+          STEP_OUTCOME: ${{ steps.risky.outcome }}
+          RISK_LEVEL: ${{ steps.risky.outputs.risk-level }}
+          FAILED: ${{ steps.risky.outputs.failed }}
+          EXIT_CODE: ${{ steps.risky.outputs.exit-code }}
+          MANIFEST_JSON: ${{ steps.risky.outputs.manifest-json }}
+        run: |
+          test "$STEP_OUTCOME" = "failure"
+          test "$RISK_LEVEL" = "critical"
+          test "$FAILED" = "true"
+          test "$EXIT_CODE" = "2"
+          test -f "$MANIFEST_JSON"
