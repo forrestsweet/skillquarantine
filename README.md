@@ -102,6 +102,38 @@ node bin/skillquarantine.mjs install sq1_REPLACE_WITH_RISKY_ID \
 Never run files in `examples/risky-skill`. The fixture uses `.invalid` targets
 and exists only to exercise deterministic review signals.
 
+## GitHub Actions
+
+Use the read-only inspection Action to gate a third-party skill at a pinned
+GitHub commit. It never executes skill files and does not install them:
+
+```yaml
+- uses: forrestsweet/skillquarantine@v0.3.0
+  with:
+    source: vendor/example-skill@<commit>
+    path: skills/example
+    fail-on: high
+```
+
+`source` accepts `owner/repo`, `owner/repo@ref`, or a workspace-relative local
+directory. For a GitHub source, `ref` can supply a branch, tag, or commit
+instead of `@ref`, and `path` selects a subdirectory inside that repository.
+Local sources must stay inside `GITHUB_WORKSPACE`.
+
+The Action resolves GitHub refs through `git ls-remote` and downloads the
+immutable commit archive from codeload, using the same size limits and
+inspection rules as the CLI. It stores the manifest and quarantined bytes under
+`RUNNER_TEMP`, writes a safe static summary, and exposes `manifest-id`,
+`risk-level`, `finding-count`, `requires-code-consent`, `requires-risk-approval`,
+`recommendation`, `failed`, `exit-code`, and `manifest-json` as step outputs.
+The default `fail-on: high` exits 2 when a high or critical signal is present;
+set `fail-on: none` for report-only use. Pin the Action to a reviewed release or
+full commit SHA according to your workflow policy.
+
+Static findings still support human review rather than certify safety. The
+Action does not install, approve, or execute a skill; use the CLI gates after
+review when installation is appropriate.
+
 ## Commands
 
 ### Examine

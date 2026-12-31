@@ -8,7 +8,7 @@ import {
 } from "./util.mjs";
 import { validateFileCollection } from "./source.mjs";
 
-export const TOOL_VERSION = "0.2.0";
+export const TOOL_VERSION = "0.3.0";
 export const RULES_VERSION = 1;
 
 export function contentDigestForFiles(files) {

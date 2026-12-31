@@ -1,12 +1,14 @@
 {
   "name": "skillquarantine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Quarantine, inspect, and approve third-party Agent Skills before installation.",
   "type": "module",
   "bin": {
     "skillquarantine": "bin/skillquarantine.mjs"
   },
   "files": [
+    "action",
+    "action.yml",
     "bin",
     "src",
     "skills",
@@ -21,7 +23,7 @@
   ],
   "scripts": {
     "test": "node --test",
-    "check": "node --check bin/skillquarantine.mjs && node --check src/cli.mjs && node --check src/analyzer.mjs && node --check src/tar.mjs && node --check src/workflow.mjs",
+    "check": "node --check action/run.mjs && node --check bin/skillquarantine.mjs && node --check src/cli.mjs && node --check src/analyzer.mjs && node --check src/tar.mjs && node --check src/workflow.mjs",
     "smoke": "node bin/skillquarantine.mjs rules"
   },
   "engines": {

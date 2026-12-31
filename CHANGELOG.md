@@ -3,6 +3,14 @@
 All notable changes are documented here. Releases and commits retain the
 project's Codex (OpenAI) assistance disclosure.
 
+## 0.3.0 - 2027-01-01
+
+- Add a dependency-free `node20` GitHub Action for read-only inspection of a
+  pinned public GitHub source or a workspace-local directory.
+- Publish manifest, risk, gate, recommendation, and JSON-path outputs; append a
+  controlled static summary and return exit code 2 when `fail-on` is met.
+- Document pinned Action usage and keep installation outside the Action.
+
 ## 0.2.0 - 2027-01-01
 
 - Rename the repository, package, CLI, skill, error types, environment

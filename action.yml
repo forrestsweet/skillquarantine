@@ -1,0 +1,53 @@
+name: SkillQuarantine
+description: Quarantine and statically inspect an Agent Skill without executing it.
+author: forrestsweet
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  source:
+    description: Public GitHub repository in owner/repo[@ref] form, or a workspace-relative local directory.
+    required: true
+  ref:
+    description: Optional branch, tag, or commit for a GitHub source that does not include @ref.
+    required: false
+    default: ""
+  path:
+    description: Optional subdirectory inside a GitHub repository that contains the skill.
+    required: false
+    default: ""
+  fail-on:
+    description: Exit 2 when a finding reaches none, info, low, medium, high, or critical.
+    required: false
+    default: high
+  summary:
+    description: Append the static review report to the GitHub step summary.
+    required: false
+    default: "true"
+
+outputs:
+  manifest-id:
+    description: Content-derived approved manifest identifier.
+  risk-level:
+    description: Highest static risk level (none, info, low, medium, high, or critical).
+  finding-count:
+    description: Number of static review signals.
+  requires-code-consent:
+    description: Whether active, executable, binary, or lifecycle content requires explicit consent.
+  requires-risk-approval:
+    description: Whether high or critical static findings require explicit risk acceptance.
+  recommendation:
+    description: Machine-readable review recommendation.
+  fail-on:
+    description: Effective threshold (none, info, low, medium, high, or critical).
+  failed:
+    description: Whether static findings met the configured threshold.
+  exit-code:
+    description: Action exit code (0 or 2).
+  manifest-json:
+    description: Absolute path to the generated manifest JSON file.
+
+runs:
+  using: node20
+  main: action/run.mjs
