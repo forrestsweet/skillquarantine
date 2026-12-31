@@ -21,10 +21,11 @@ skill files.
 Version `0.2.0` renames the project from SkillGate to SkillQuarantine before
 external adoption. An earlier, unrelated security tool and an academic paper
 already use the SkillGate name, which would make search results and approvals
-ambiguous. The `v0.1.0` and `v0.1.1` tags and releases remain available as
-historical records. Version `0.2.0` also uses new `sq1_` manifest IDs, a new
-`SKILLQUARANTINE_HOME`, and `.skillquarantine-lock.json`; locks and quarantine
-manifests from `0.1.x` are not compatible.
+ambiguous. The `v0.1.0` tag and the `v0.1.1` release remain available as
+historical records; `v0.1.0` was published as a tag only. Version `0.2.0` also
+uses new `sq1_` manifest IDs, a new `SKILLQUARANTINE_HOME`, and
+`.skillquarantine-lock.json`; locks and quarantine manifests from `0.1.x` are
+not compatible.
 
 ## Why
 
