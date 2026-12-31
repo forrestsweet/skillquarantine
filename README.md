@@ -1,0 +1,246 @@
+# SkillGate
+
+[![CI](https://github.com/forrestsweet/skillgate/actions/workflows/ci.yml/badge.svg)](https://github.com/forrestsweet/skillgate/actions/workflows/ci.yml)
+
+Treat third-party Agent Skills like untrusted executable packages.
+
+SkillGate quarantines a skill, hashes every file, reports static risk signals,
+and installs only the exact file tree a reviewer approved. By default, active
+files stay out. After installation, it re-hashes the installed folder and
+reports modified, missing, or added files.
+
+Zero runtime dependencies. Node.js 20+. No telemetry. Inspection never executes
+skill files.
+
+> Static analysis is not a safety certificate. SkillGate reports evidence and
+> uncertainty; a determined attacker can evade every static rule. Read the
+> [threat model and limitations](#threat-model-and-limitations).
+
+## Why
+
+Agent Skills combine natural-language instructions with files that an agent may
+read or run. A repository can be mutable, a release can add a lifecycle hook,
+or a seemingly harmless update can add a shell script. Reviewing a branch once
+does not prove that the bytes installed later are the same bytes.
+
+SkillGate adds a small review boundary:
+
+1. **Resolve** a GitHub branch or tag to an immutable commit.
+2. **Quarantine** the content and reject symlinks, path traversal, duplicate
+   paths, oversized archives, and unsupported tar entry types.
+3. **Hash** every file and compute a portable manifest ID.
+4. **Analyze** static capability and prompt-risk signals without executing code.
+5. **Diff** an update against a previously quarantined manifest.
+6. **Approve** the exact manifest ID before installation.
+7. **Install** inert files only unless executable content is explicitly allowed.
+8. **Verify** installed bytes against the lock record on later runs.
+
+## Quick start
+
+SkillGate is not published to npm. Run it from a checkout:
+
+```sh
+git clone https://github.com/forrestsweet/skillgate.git
+cd skillgate
+chmod +x bin/skillgate.mjs
+```
+
+Use a temporary quarantine for this walkthrough:
+
+```sh
+export SKILLGATE_HOME="$PWD/.skillgate-demo"
+
+node bin/skillgate.mjs examine examples/clean-skill
+```
+
+The command prints a manifest ID such as `sg1_...`. The ID is derived from the
+canonical file tree, not from a branch name, timestamp, or local absolute path.
+Approve that exact value:
+
+```sh
+ID=sg1_REPLACE_WITH_PRINTED_ID
+node bin/skillgate.mjs install "$ID" \
+  --dest .demo-skills \
+  --approve "$ID"
+
+node bin/skillgate.mjs verify --dest .demo-skills
+```
+
+The clean example installs without code or risk flags. Now inspect the bundled
+unsafe fixture:
+
+```sh
+node bin/skillgate.mjs examine examples/risky-skill
+```
+
+Its manifest has critical and high findings plus executable and lifecycle
+files. Installation is refused unless both the exact risk and code gates are
+explicitly opened:
+
+```sh
+# Expected to fail: neither gate is satisfied.
+node bin/skillgate.mjs install sg1_REPLACE_WITH_RISKY_ID \
+  --dest .demo-skills \
+  --approve sg1_REPLACE_WITH_RISKY_ID
+
+# What an explicit override looks like:
+# --allow-code accepts executable/binary/lifecycle content.
+# --accept-risk <id> accepts high/critical static findings.
+```
+
+Never run files in `examples/risky-skill`. The fixture uses `.invalid` targets
+and exists only to exercise deterministic review signals.
+
+## Commands
+
+### Examine
+
+```sh
+skillgate examine <local-dir | owner/repo[@ref]> \
+  [--ref <ref>] [--path <skill-subdir>] \
+  [--fail-on info|low|medium|high|critical] [--json]
+```
+
+Examples:
+
+```sh
+skillgate examine ./my-untrusted-skill
+skillgate examine forrestsweet/skillgate@v0.1.0 \
+  --path examples/clean-skill --fail-on high --json
+```
+
+For GitHub input, SkillGate first resolves the requested ref to a commit with
+`git ls-remote`, then downloads that commit's archive from codeload. Private
+repositories are not supported.
+
+Limits per skill:
+
+| Resource | Limit |
+| --- | ---: |
+| Files | 2,000 |
+| Single file | 2 MiB |
+| Total uncompressed skill | 25 MiB |
+| Compressed GitHub archive | 25 MiB |
+| Expanded tar stream | 80 MiB |
+
+### Inspect and diff
+
+```sh
+skillgate show <manifest-id> [--json]
+skillgate diff <old-id> <new-id> [--json] [--fail-on-risk]
+```
+
+`diff --fail-on-risk` exits with code 2 when an update adds active content, adds
+a high/critical finding, or raises the manifest risk level. Use it in a review
+workflow before approving an update.
+
+### Install, verify, and remove
+
+```sh
+skillgate install <id> --dest <skills-dir> --approve <id> \
+  [--allow-code] [--accept-risk <id>] [--name <folder-name>] [--json]
+
+skillgate verify --dest <skills-dir> [--name <folder-name>] [--json]
+
+skillgate uninstall <folder-name> --dest <skills-dir> \
+  --approve <id> [--json]
+```
+
+Safety gates:
+
+- `--approve <exact-id>` is always required.
+- Scripts, source code, binaries, active markup, archives, and package lifecycle
+  hooks require `--allow-code`.
+- High or critical static findings require `--accept-risk <exact-id>`.
+- SkillGate refuses to overwrite an unmanaged folder.
+- An existing managed folder must pass verification before an update replaces it.
+- Installation strips execute permission from installed files.
+- File writes are staged inside the destination and atomically renamed.
+
+`verify` compares installed paths, sizes, SHA-256 values, and execute bits with
+`.skillgate-lock.json`. It reports missing, modified, added, mode-changed, and
+symlinked content. Exit code 2 means verification failed.
+
+## Manifest ID and lock
+
+For each file, SkillGate computes SHA-256 over its exact bytes. The content
+digest is SHA-256 over canonical JSON containing:
+
+```text
+path, byte length, and SHA-256 for every file in sorted order
+```
+
+The manifest ID is `sg1_` plus the first 128 bits of that digest. Source labels,
+timestamps, findings, and the rules version do not change the ID. Re-running
+`examine` against the same bytes therefore produces the same approval target.
+
+The destination's `.skillgate-lock.json` records the approved manifest ID,
+source revision, file digests, and consent flags. Treat the lock as an integrity
+baseline: if an attacker can rewrite both installed files and the lock before
+`verify`, they can replace the baseline. Commit or otherwise protect the lock
+where that matters.
+
+## Threat model and limitations
+
+### SkillGate is designed to catch
+
+- a branch or tag changing between review and download;
+- symlinks, path traversal, archive bombs, duplicate/case-colliding paths, and
+  unsupported tar entries;
+- hidden Unicode, instruction override, concealment, and HTML-comment payloads;
+- remote scripts piped to interpreters, dynamic execution primitives, encoded
+  execution, credential access, destructive commands, and persistence;
+- network capability, active SVG/HTML, package lifecycle hooks, and embedded
+  binary or archive payloads;
+- accidental installation of active content;
+- unapproved updates and post-install file changes when the lock is intact.
+
+### SkillGate does not claim
+
+- that a skill with zero findings is safe;
+- to sandbox the Agent that later reads an approved skill;
+- to detect every obfuscation, logic bug, dependency attack, or natural-language
+  manipulation;
+- to review remote content downloaded later by an allowed script;
+- to provide code signing, a public transparency log, or operating-system
+  isolation;
+- to support private GitHub repositories or mutable local files under concurrent
+  adversarial writes.
+
+Inspect findings in context, read every executable file, and prefer skills whose
+behavior matches a narrow purpose. For high-assurance use, review and run skills
+inside a separate operating-system sandbox or disposable environment.
+
+## Privacy
+
+- Quarantined manifests omit local absolute paths; local sources store only
+  `{ "type": "local" }`.
+- GitHub manifests record the repository, requested ref, resolved ref, commit,
+  and optional subdirectory.
+- No telemetry, analytics, accounts, or remote SkillGate service are used.
+- The default quarantine is `~/.skillgate`; override it with `SKILLGATE_HOME`.
+
+## Development
+
+```sh
+npm test
+npm run check
+npm run smoke
+npm pack --dry-run
+```
+
+The project has no runtime dependencies. Tests cover safe tar parsing, archive
+limits, analyzer signals, manifest determinism, exact approval gates, install
+rollback, update diffs, tamper detection, and CLI exit codes.
+
+## AI assistance disclosure
+
+SkillGate is being created from scratch with **Codex (OpenAI)** assistance. AI
+participation is disclosed here and in public collaboration where it materially
+helped produce the work. The project does not impersonate a human maintainer,
+hide automation, buy or exchange engagement, or claim that static analysis
+proves safety.
+
+## License
+
+[MIT](LICENSE)

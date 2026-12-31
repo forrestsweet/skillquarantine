@@ -1,0 +1,37 @@
+{
+  "name": "skillgate",
+  "version": "0.1.0",
+  "description": "Quarantine, inspect, and approve third-party Agent Skills before installation.",
+  "type": "module",
+  "bin": {
+    "skillgate": "bin/skillgate.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "schemas",
+    "docs",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check bin/skillgate.mjs && node --check src/cli.mjs && node --check src/analyzer.mjs && node --check src/tar.mjs && node --check src/workflow.mjs",
+    "smoke": "node bin/skillgate.mjs rules"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "agent-skills",
+    "security",
+    "supply-chain",
+    "quarantine",
+    "ai-agents"
+  ],
+  "license": "MIT"
+}
