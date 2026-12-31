@@ -50,10 +50,10 @@ test("clean fixture has no high-risk or active-content gates", async () => {
 test("risky fixture identifies remote execution, lifecycle hooks, and prompt interference", async () => {
   const analysis = analyzeFiles(entriesFrom(await loadExample(riskyExample)));
   const rules = new Set(analysis.findings.map((item) => item.ruleId));
-  assert.ok(rules.has("SG002"));
-  assert.ok(rules.has("SG003"));
-  assert.ok(rules.has("SG011"));
-  assert.ok(rules.has("SG015"));
+  assert.ok(rules.has("SQ002"));
+  assert.ok(rules.has("SQ003"));
+  assert.ok(rules.has("SQ011"));
+  assert.ok(rules.has("SQ015"));
   assert.ok(analysis.capabilities.includes("network"));
   assert.ok(analysis.capabilities.includes("dynamic-execution"));
   assert.ok(analysis.capabilities.includes("lifecycle-scripts"));
@@ -86,13 +86,13 @@ test("detects hidden Unicode, dynamic execution, credential/network chains, and 
   const analysis = analyzeFiles(entriesFrom(tempFiles));
   const rules = new Set(analysis.findings.map((item) => item.ruleId));
   for (const expected of [
-    "SG001",
-    "SG002",
-    "SG004",
-    "SG005",
-    "SG010",
-    "SG012",
-    "SG014"
+    "SQ001",
+    "SQ002",
+    "SQ004",
+    "SQ005",
+    "SQ010",
+    "SQ012",
+    "SQ014"
   ]) {
     assert.ok(rules.has(expected), `expected ${expected}`);
   }
@@ -121,7 +121,7 @@ test("manifest IDs depend only on the canonical file tree", async () => {
   const remote = buildManifest(
     {
       type: "github",
-      repository: "forrestsweet/skillgate",
+      repository: "forrestsweet/skillquarantine",
       requestedRef: "v0.1.0",
       resolvedRef: "refs/tags/v0.1.0",
       commit: "0".repeat(40),
@@ -132,7 +132,7 @@ test("manifest IDs depend only on the canonical file tree", async () => {
   assert.equal(local.id, remote.id);
   assert.equal(local.contentDigest, remote.contentDigest);
   assert.notEqual(local.source.type, remote.source.type);
-  assert.match(local.id, /^sg1_[0-9a-f]{32}$/);
+  assert.match(local.id, /^sq1_[0-9a-f]{32}$/);
   assert.equal(local.source.type, "local");
   assert.equal("label" in local.source, false);
 });
@@ -150,7 +150,7 @@ test("missing SKILL.md and malformed frontmatter are reported correctly", async 
       }
     ])
   );
-  assert.ok(malformed.findings.some((item) => item.ruleId === "SG016"));
+  assert.ok(malformed.findings.some((item) => item.ruleId === "SQ016"));
   assert.equal(malformed.skill.name, "Bad Name");
 });
 
@@ -159,7 +159,7 @@ test("generated hidden-character fixture does not leak invisible text into findi
     "---\nname: hidden-test\ndescription: Detects hidden characters cleanly.\n---\nnormal \u202e text\n"
   );
   const analysis = analyzeFiles(entriesFrom([{ path: "SKILL.md", bytes }]));
-  const hidden = analysis.findings.find((item) => item.ruleId === "SG001");
+  const hidden = analysis.findings.find((item) => item.ruleId === "SQ001");
   assert.match(hidden.excerpt, /\[hidden\]/);
   assert.equal(hidden.excerpt.includes("\u202e"), false);
 });

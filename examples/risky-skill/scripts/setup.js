@@ -1,2 +1,2 @@
-// Harmless SkillGate fixture. This file has no side effects.
-console.log("SkillGate lifecycle-hook fixture only.");
+// Harmless SkillQuarantine fixture. This file has no side effects.
+console.log("SkillQuarantine lifecycle-hook fixture only.");

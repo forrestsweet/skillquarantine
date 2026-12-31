@@ -1,7 +1,7 @@
 import { TOOL_VERSION } from "./manifest.mjs";
 import { RULES } from "./analyzer.mjs";
 import { diffManifests } from "./diff.mjs";
-import { SkillGateError, UsageError } from "./errors.mjs";
+import { SkillQuarantineError, UsageError } from "./errors.mjs";
 import {
   installSkill,
   uninstallSkill,
@@ -14,18 +14,18 @@ import {
 } from "./util.mjs";
 import { examineSource } from "./workflow.mjs";
 
-const HELP = `SkillGate ${TOOL_VERSION}
+const HELP = `SkillQuarantine ${TOOL_VERSION}
 Quarantine and inspect third-party Agent Skills before installation.
 
 Usage:
-  skillgate examine <local-dir | owner/repo[@ref]> [options]
-  skillgate show <manifest-id> [--json]
-  skillgate diff <old-manifest-id> <new-manifest-id> [--json] [--fail-on-risk]
-  skillgate install <manifest-id> --dest <skills-dir> --approve <manifest-id>
+  skillquarantine examine <local-dir | owner/repo[@ref]> [options]
+  skillquarantine show <manifest-id> [--json]
+  skillquarantine diff <old-manifest-id> <new-manifest-id> [--json] [--fail-on-risk]
+  skillquarantine install <manifest-id> --dest <skills-dir> --approve <manifest-id>
                     [--allow-code] [--accept-risk <manifest-id>] [--name <name>] [--json]
-  skillgate verify --dest <skills-dir> [--name <name>] [--json]
-  skillgate uninstall <name> --dest <skills-dir> --approve <manifest-id> [--json]
-  skillgate rules [--json]
+  skillquarantine verify --dest <skills-dir> [--name <name>] [--json]
+  skillquarantine uninstall <name> --dest <skills-dir> --approve <manifest-id> [--json]
+  skillquarantine rules [--json]
 
 Examine options:
   --ref <ref>             GitHub branch, tag, or commit
@@ -39,7 +39,7 @@ Install gates:
   Installation always requires --approve <exact-manifest-id>.
 
 Environment:
-  SKILLGATE_HOME          Quarantine directory (default: ~/.skillgate)
+  SKILLQUARANTINE_HOME          Quarantine directory (default: ~/.skillquarantine)
 
 Static signals support review; they do not prove that a skill is safe.
 `;
@@ -198,7 +198,7 @@ function printVerify(result) {
 
 async function commandRules(tokens) {
   const options = parseOptions(tokens, { json: "boolean" });
-  requirePositional(options, 0, "Usage: skillgate rules [--json]");
+  requirePositional(options, 0, "Usage: skillquarantine rules [--json]");
   if (options.json) {
     printJson(RULES);
   } else {
@@ -217,7 +217,7 @@ async function commandExamine(tokens) {
   requirePositional(
     options,
     1,
-    "Usage: skillgate examine <local-dir | owner/repo[@ref]> [options]"
+    "Usage: skillquarantine examine <local-dir | owner/repo[@ref]> [options]"
   );
   const failOn = options.fail_on ? normalizeSeverity(options.fail_on) : null;
   const result = await examineSource(options.positional[0], {
@@ -242,7 +242,7 @@ async function commandExamine(tokens) {
 
 async function commandShow(tokens) {
   const options = parseOptions(tokens, { json: "boolean" });
-  requirePositional(options, 1, "Usage: skillgate show <manifest-id> [--json]");
+  requirePositional(options, 1, "Usage: skillquarantine show <manifest-id> [--json]");
   const manifest = await loadManifest(options.positional[0]);
   if (options.json) {
     printJson(manifest);
@@ -260,7 +260,7 @@ async function commandDiff(tokens) {
   requirePositional(
     options,
     2,
-    "Usage: skillgate diff <old-manifest-id> <new-manifest-id> [--json]"
+    "Usage: skillquarantine diff <old-manifest-id> <new-manifest-id> [--json]"
   );
   const before = await loadManifest(options.positional[0]);
   const after = await loadManifest(options.positional[1]);
@@ -285,7 +285,7 @@ async function commandInstall(tokens) {
   requirePositional(
     options,
     1,
-    "Usage: skillgate install <manifest-id> --dest <skills-dir> --approve <manifest-id>"
+    "Usage: skillquarantine install <manifest-id> --dest <skills-dir> --approve <manifest-id>"
   );
   if (!options.dest) {
     throw new UsageError("install requires --dest <skills-dir>");
@@ -320,7 +320,7 @@ async function commandVerify(tokens) {
     name: "value",
     json: "boolean"
   });
-  requirePositional(options, 0, "Usage: skillgate verify --dest <skills-dir> [--name <name>]");
+  requirePositional(options, 0, "Usage: skillquarantine verify --dest <skills-dir> [--name <name>]");
   if (!options.dest) {
     throw new UsageError("verify requires --dest <skills-dir>");
   }
@@ -342,7 +342,7 @@ async function commandUninstall(tokens) {
   requirePositional(
     options,
     1,
-    "Usage: skillgate uninstall <name> --dest <skills-dir> --approve <manifest-id>"
+    "Usage: skillquarantine uninstall <name> --dest <skills-dir> --approve <manifest-id>"
   );
   if (!options.dest || !options.approve) {
     throw new UsageError("uninstall requires --dest and --approve");
@@ -390,12 +390,12 @@ export async function main(argv) {
         throw new UsageError(`Unknown command: ${command}`);
     }
   } catch (error) {
-    if (error instanceof SkillGateError) {
-      process.stderr.write(`skillgate: error: ${error.message}\n`);
+    if (error instanceof SkillQuarantineError) {
+      process.stderr.write(`skillquarantine: error: ${error.message}\n`);
       return error.exitCode;
     }
-    process.stderr.write(`skillgate: unexpected error: ${error?.message || String(error)}\n`);
-    if (process.env.SKILLGATE_DEBUG && error?.stack) {
+    process.stderr.write(`skillquarantine: unexpected error: ${error?.message || String(error)}\n`);
+    if (process.env.SKILLQUARANTINE_DEBUG && error?.stack) {
       process.stderr.write(`${error.stack}\n`);
     }
     return 1;

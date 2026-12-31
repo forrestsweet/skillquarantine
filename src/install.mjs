@@ -25,7 +25,7 @@ import {
   sha256Text
 } from "./util.mjs";
 
-const LOCK_FILE = ".skillgate-lock.json";
+const LOCK_FILE = ".skillquarantine-lock.json";
 const MAX_VERIFY_FILES = 10_000;
 
 export function lockFilePath(destination) {
@@ -47,7 +47,7 @@ function validateLock(lock) {
     typeof lock.skills !== "object" ||
     Array.isArray(lock.skills)
   ) {
-    throw new IntegrityError("Invalid .skillgate-lock.json schema");
+    throw new IntegrityError("Invalid .skillquarantine-lock.json schema");
   }
   for (const [name, record] of Object.entries(lock.skills)) {
     assertSafeSkillName(name);
@@ -57,7 +57,7 @@ function validateLock(lock) {
       Array.isArray(record) ||
       typeof record.id !== "string" ||
       typeof record.contentDigest !== "string" ||
-      !/^sg1_[0-9a-f]{32}$/.test(record.id) ||
+      !/^sq1_[0-9a-f]{32}$/.test(record.id) ||
       !/^[0-9a-f]{64}$/.test(record.contentDigest) ||
       !Array.isArray(record.files) ||
       record.files.length === 0 ||
@@ -153,7 +153,7 @@ async function copySkillToStaging(staging, files) {
 async function moveManagedDirectoryToTrash(destination, target) {
   const trash = path.join(
     destination,
-    `.skillgate-remove-${randomBytes(8).toString("hex")}`
+    `.skillquarantine-remove-${randomBytes(8).toString("hex")}`
   );
   await rename(target, trash);
   return trash;
@@ -218,8 +218,8 @@ export async function installSkill(options, env = process.env) {
   }
 
   const random = randomBytes(8).toString("hex");
-  const staging = path.join(destination, `.skillgate-stage-${random}`);
-  const backup = path.join(destination, `.skillgate-backup-${random}`);
+  const staging = path.join(destination, `.skillquarantine-stage-${random}`);
+  const backup = path.join(destination, `.skillquarantine-backup-${random}`);
   let movedExisting = false;
   let installedNew = false;
   try {

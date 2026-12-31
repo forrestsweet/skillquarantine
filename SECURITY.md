@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Security fixes target the latest `0.1.x` release.
+Security fixes target the latest `0.2.x` release.
 
 ## Reporting a vulnerability
 
 Use GitHub's private vulnerability reporting form:
 
-<https://github.com/forrestsweet/skillgate/security/advisories/new>
+<https://github.com/forrestsweet/skillquarantine/security/advisories/new>
 
 Please include:
 
@@ -26,7 +26,7 @@ coordinate disclosure in the private advisory.
 
 ## Security model
 
-`skillgate examine` never executes files from the skill being inspected. It does
+`skillquarantine examine` never executes files from the skill being inspected. It does
 run local `git ls-remote` for GitHub sources and downloads a codeload archive.
 Static findings are review signals, not a safety certification. See the threat
 model and limitations in `README.md`.

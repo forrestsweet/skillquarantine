@@ -87,7 +87,7 @@ export function paxRecord(key, value) {
   }
 }
 
-export async function makeTempDir(prefix = "skillgate-test-") {
+export async function makeTempDir(prefix = "skillquarantine-test-") {
   return mkdtemp(path.join(tmpdir(), prefix));
 }
 
@@ -109,7 +109,7 @@ export const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   ".."
 );
-export const cliPath = path.join(projectRoot, "bin", "skillgate.mjs");
+export const cliPath = path.join(projectRoot, "bin", "skillquarantine.mjs");
 export const cleanExample = path.join(projectRoot, "examples", "clean-skill");
 export const riskyExample = path.join(projectRoot, "examples", "risky-skill");
 

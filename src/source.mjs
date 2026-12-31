@@ -290,7 +290,7 @@ async function downloadGithubArchive(owner, repo, commit) {
     response = await fetch(url, {
       redirect: "error",
       headers: {
-        "user-agent": "skillgate/0.1.1 (+https://github.com/forrestsweet/skillgate)",
+        "user-agent": "skillquarantine/0.2.0 (+https://github.com/forrestsweet/skillquarantine)",
         accept: "application/gzip",
         "accept-encoding": "identity"
       },

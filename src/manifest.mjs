@@ -8,7 +8,7 @@ import {
 } from "./util.mjs";
 import { validateFileCollection } from "./source.mjs";
 
-export const TOOL_VERSION = "0.1.1";
+export const TOOL_VERSION = "0.2.0";
 export const RULES_VERSION = 1;
 
 export function contentDigestForFiles(files) {
@@ -30,7 +30,7 @@ export function manifestIdForDigest(contentDigest) {
   if (!/^[0-9a-f]{64}$/.test(contentDigest)) {
     throw new IntegrityError("Invalid content digest");
   }
-  return `sg1_${contentDigest.slice(0, 32)}`;
+  return `sq1_${contentDigest.slice(0, 32)}`;
 }
 
 export function manifestIdForFiles(files) {
@@ -59,7 +59,7 @@ export function buildManifest(source, rawFiles) {
     contentDigest,
     createdAt: new Date().toISOString(),
     tool: {
-      name: "skillgate",
+      name: "skillquarantine",
       version: TOOL_VERSION,
       rulesVersion: RULES_VERSION
     },

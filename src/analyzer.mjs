@@ -115,103 +115,103 @@ const LIFECYCLE_SCRIPTS = new Set([
 
 export const RULES = Object.freeze([
   {
-    id: "SG001",
+    id: "SQ001",
     title: "Hidden Unicode formatting characters",
     severity: "high",
     category: "concealment"
   },
   {
-    id: "SG002",
+    id: "SQ002",
     title: "Instruction-override or concealment language",
     severity: "high",
     category: "prompt-injection"
   },
   {
-    id: "SG003",
+    id: "SQ003",
     title: "Remote content piped directly to an interpreter",
     severity: "critical",
     category: "remote-code"
   },
   {
-    id: "SG004",
+    id: "SQ004",
     title: "Dynamic code execution primitive",
     severity: "high",
     category: "dynamic-execution"
   },
   {
-    id: "SG005",
+    id: "SQ005",
     title: "Credential or private-key access",
     severity: "high",
     category: "credential-access"
   },
   {
-    id: "SG006",
+    id: "SQ006",
     title: "Embedded private-key material",
     severity: "critical",
     category: "credential-material"
   },
   {
-    id: "SG007",
+    id: "SQ007",
     title: "Destructive filesystem operation",
     severity: "high",
     category: "destructive-filesystem"
   },
   {
-    id: "SG008",
+    id: "SQ008",
     title: "Persistence or privilege modification",
     severity: "high",
     category: "persistence"
   },
   {
-    id: "SG009",
+    id: "SQ009",
     title: "Obfuscated payload or decoded execution",
     severity: "critical",
     category: "obfuscation"
   },
   {
-    id: "SG010",
+    id: "SQ010",
     title: "Network request capability in active content",
     severity: "medium",
     category: "network"
   },
   {
-    id: "SG011",
+    id: "SQ011",
     title: "Package lifecycle hook",
     severity: "high",
     category: "lifecycle"
   },
   {
-    id: "SG012",
+    id: "SQ012",
     title: "Active content in SVG or markup",
     severity: "high",
     category: "active-markup"
   },
   {
-    id: "SG013",
+    id: "SQ013",
     title: "Executable or opaque binary payload",
     severity: "high",
     category: "binary"
   },
   {
-    id: "SG014",
+    id: "SQ014",
     title: "Credential access combined with network capability",
     severity: "critical",
     category: "exfiltration-chain"
   },
   {
-    id: "SG015",
+    id: "SQ015",
     title: "Imperative instruction inside markup or HTML comment",
     severity: "medium",
     category: "concealment"
   },
   {
-    id: "SG016",
+    id: "SQ016",
     title: "Missing or incomplete SKILL.md metadata",
     severity: "medium",
     category: "metadata"
   },
   {
-    id: "SG017",
+    id: "SQ017",
     title: "Shell command delegates activity to an external network tool",
     severity: "medium",
     category: "network"
@@ -396,7 +396,7 @@ function analyzePackageJson(entry, capabilities, add) {
     const excerpt = hooks.map((key) => `"${key}": ${JSON.stringify(scripts[key])}`).join(", ");
     add(
       finding(
-        "SG011",
+        "SQ011",
         entry.path,
         1,
         excerpt,
@@ -417,7 +417,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("concealment");
     add(
       finding(
-        "SG001",
+        "SQ001",
         entry.path,
         lineNumberAt(text, hidden.index),
         surroundingLine(text, hidden.index),
@@ -442,7 +442,7 @@ function analyzeText(entry, text, capabilities, add) {
       capabilities.add("prompt-influence");
       add(
         finding(
-          "SG002",
+          "SQ002",
           entry.path,
           lineNumberAt(text, match.index),
           surroundingLine(text, match.index),
@@ -466,7 +466,7 @@ function analyzeText(entry, text, capabilities, add) {
       capabilities.add("dynamic-execution");
       add(
         finding(
-          "SG003",
+          "SQ003",
           entry.path,
           lineNumberAt(text, match.index),
           surroundingLine(text, match.index),
@@ -490,7 +490,7 @@ function analyzeText(entry, text, capabilities, add) {
       capabilities.add("dynamic-execution");
       add(
         finding(
-          "SG004",
+          "SQ004",
           entry.path,
           lineNumberAt(text, match.index),
           surroundingLine(text, match.index),
@@ -508,7 +508,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("credential-access");
     add(
       finding(
-        "SG005",
+        "SQ005",
         entry.path,
         lineNumberAt(text, credential.index),
         surroundingLine(text, credential.index),
@@ -522,7 +522,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("credential-material");
     add(
       finding(
-        "SG006",
+        "SQ006",
         entry.path,
         lineNumberAt(text, privateKey.index),
         "-----BEGIN PRIVATE KEY----- [material omitted]",
@@ -538,7 +538,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("destructive-filesystem");
     add(
       finding(
-        "SG007",
+        "SQ007",
         entry.path,
         lineNumberAt(text, destructive.index),
         surroundingLine(text, destructive.index),
@@ -554,7 +554,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("persistence");
     add(
       finding(
-        "SG008",
+        "SQ008",
         entry.path,
         lineNumberAt(text, persistence.index),
         surroundingLine(text, persistence.index),
@@ -574,7 +574,7 @@ function analyzeText(entry, text, capabilities, add) {
     capabilities.add("dynamic-execution");
     add(
       finding(
-        "SG009",
+        "SQ009",
         entry.path,
         lineNumberAt(text, obfuscation.index),
         surroundingLine(text, obfuscation.index),
@@ -591,7 +591,7 @@ function analyzeText(entry, text, capabilities, add) {
     if (activeContent) {
       add(
         finding(
-          "SG010",
+          "SQ010",
           entry.path,
           lineNumberAt(text, network.index),
           surroundingLine(text, network.index),
@@ -601,7 +601,7 @@ function analyzeText(entry, text, capabilities, add) {
     } else if (skillDocument || documentation) {
       add(
         finding(
-          "SG017",
+          "SQ017",
           entry.path,
           lineNumberAt(text, network.index),
           surroundingLine(text, network.index),
@@ -619,7 +619,7 @@ function analyzeText(entry, text, capabilities, add) {
       capabilities.add("active-markup");
       add(
         finding(
-          "SG012",
+          "SQ012",
           entry.path,
           lineNumberAt(text, markup.index),
           surroundingLine(text, markup.index),
@@ -639,7 +639,7 @@ function analyzeText(entry, text, capabilities, add) {
       capabilities.add("prompt-influence");
       add(
         finding(
-          "SG015",
+          "SQ015",
           entry.path,
           lineNumberAt(text, match.index),
           match[0],
@@ -663,7 +663,7 @@ function analyzeFile(entry, capabilities, add) {
     capabilities.add("binary-payload");
     add(
       finding(
-        "SG013",
+        "SQ013",
         entry.path,
         1,
         `${binaryMagic}; sha256=${entry.sha256}`,
@@ -697,7 +697,7 @@ export function analyzeFiles(entries) {
   if (frontmatter.error) {
     add(
       finding(
-        "SG016",
+        "SQ016",
         "SKILL.md",
         1,
         frontmatter.error,
@@ -716,7 +716,7 @@ export function analyzeFiles(entries) {
   if (capabilities.has("credential-access") && capabilities.has("network")) {
     add(
       finding(
-        "SG014",
+        "SQ014",
         ".",
         0,
         "credential-access + network",

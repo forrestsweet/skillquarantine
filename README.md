@@ -1,10 +1,10 @@
-# SkillGate
+# SkillQuarantine
 
-[![CI](https://github.com/forrestsweet/skillgate/actions/workflows/ci.yml/badge.svg)](https://github.com/forrestsweet/skillgate/actions/workflows/ci.yml)
+[![CI](https://github.com/forrestsweet/skillquarantine/actions/workflows/ci.yml/badge.svg)](https://github.com/forrestsweet/skillquarantine/actions/workflows/ci.yml)
 
 Treat third-party Agent Skills like untrusted executable packages.
 
-SkillGate quarantines a skill, hashes every file, reports static risk signals,
+SkillQuarantine quarantines a skill, hashes every file, reports static risk signals,
 and installs only the exact file tree a reviewer approved. By default, active
 files stay out. After installation, it re-hashes the installed folder and
 reports modified, missing, or added files.
@@ -12,9 +12,19 @@ reports modified, missing, or added files.
 Zero runtime dependencies. Node.js 20+. No telemetry. Inspection never executes
 skill files.
 
-> Static analysis is not a safety certificate. SkillGate reports evidence and
+> Static analysis is not a safety certificate. SkillQuarantine reports evidence and
 > uncertainty; a determined attacker can evade every static rule. Read the
 > [threat model and limitations](#threat-model-and-limitations).
+
+## Naming history
+
+Version `0.2.0` renames the project from SkillGate to SkillQuarantine before
+external adoption. An earlier, unrelated security tool and an academic paper
+already use the SkillGate name, which would make search results and approvals
+ambiguous. The `v0.1.0` and `v0.1.1` tags and releases remain available as
+historical records. Version `0.2.0` also uses new `sq1_` manifest IDs, a new
+`SKILLQUARANTINE_HOME`, and `.skillquarantine-lock.json`; locks and quarantine
+manifests from `0.1.x` are not compatible.
 
 ## Why
 
@@ -23,7 +33,7 @@ read or run. A repository can be mutable, a release can add a lifecycle hook,
 or a seemingly harmless update can add a shell script. Reviewing a branch once
 does not prove that the bytes installed later are the same bytes.
 
-SkillGate adds a small review boundary:
+SkillQuarantine adds a small review boundary:
 
 1. **Resolve** a GitHub branch or tag to an immutable commit.
 2. **Quarantine** the content and reject symlinks, path traversal, duplicate
@@ -37,40 +47,40 @@ SkillGate adds a small review boundary:
 
 ## Quick start
 
-SkillGate is not published to npm. Run it from a checkout:
+SkillQuarantine is not published to npm. Run it from a checkout:
 
 ```sh
-git clone https://github.com/forrestsweet/skillgate.git
-cd skillgate
-chmod +x bin/skillgate.mjs
+git clone https://github.com/forrestsweet/skillquarantine.git
+cd skillquarantine
+chmod +x bin/skillquarantine.mjs
 ```
 
 Use a temporary quarantine for this walkthrough:
 
 ```sh
-export SKILLGATE_HOME="$PWD/.skillgate-demo"
+export SKILLQUARANTINE_HOME="$PWD/.skillquarantine-demo"
 
-node bin/skillgate.mjs examine examples/clean-skill
+node bin/skillquarantine.mjs examine examples/clean-skill
 ```
 
-The command prints a manifest ID such as `sg1_...`. The ID is derived from the
+The command prints a manifest ID such as `sq1_...`. The ID is derived from the
 canonical file tree, not from a branch name, timestamp, or local absolute path.
 Approve that exact value:
 
 ```sh
-ID=sg1_REPLACE_WITH_PRINTED_ID
-node bin/skillgate.mjs install "$ID" \
+ID=sq1_REPLACE_WITH_PRINTED_ID
+node bin/skillquarantine.mjs install "$ID" \
   --dest .demo-skills \
   --approve "$ID"
 
-node bin/skillgate.mjs verify --dest .demo-skills
+node bin/skillquarantine.mjs verify --dest .demo-skills
 ```
 
 The clean example installs without code or risk flags. Now inspect the bundled
 unsafe fixture:
 
 ```sh
-node bin/skillgate.mjs examine examples/risky-skill
+node bin/skillquarantine.mjs examine examples/risky-skill
 ```
 
 Its manifest has critical and high findings plus executable and lifecycle
@@ -79,9 +89,9 @@ explicitly opened:
 
 ```sh
 # Expected to fail: neither gate is satisfied.
-node bin/skillgate.mjs install sg1_REPLACE_WITH_RISKY_ID \
+node bin/skillquarantine.mjs install sq1_REPLACE_WITH_RISKY_ID \
   --dest .demo-skills \
-  --approve sg1_REPLACE_WITH_RISKY_ID
+  --approve sq1_REPLACE_WITH_RISKY_ID
 
 # What an explicit override looks like:
 # --allow-code accepts executable/binary/lifecycle content.
@@ -96,7 +106,7 @@ and exists only to exercise deterministic review signals.
 ### Examine
 
 ```sh
-skillgate examine <local-dir | owner/repo[@ref]> \
+skillquarantine examine <local-dir | owner/repo[@ref]> \
   [--ref <ref>] [--path <skill-subdir>] \
   [--fail-on info|low|medium|high|critical] [--json]
 ```
@@ -104,12 +114,12 @@ skillgate examine <local-dir | owner/repo[@ref]> \
 Examples:
 
 ```sh
-skillgate examine ./my-untrusted-skill
-skillgate examine forrestsweet/skillgate@v0.1.1 \
+skillquarantine examine ./my-untrusted-skill
+skillquarantine examine forrestsweet/skillquarantine@v0.2.0 \
   --path examples/clean-skill --fail-on high --json
 ```
 
-For GitHub input, SkillGate first resolves the requested ref to a commit with
+For GitHub input, SkillQuarantine first resolves the requested ref to a commit with
 `git ls-remote`, then downloads that commit's archive from codeload. Private
 repositories are not supported.
 
@@ -126,8 +136,8 @@ Limits per skill:
 ### Inspect and diff
 
 ```sh
-skillgate show <manifest-id> [--json]
-skillgate diff <old-id> <new-id> [--json] [--fail-on-risk]
+skillquarantine show <manifest-id> [--json]
+skillquarantine diff <old-id> <new-id> [--json] [--fail-on-risk]
 ```
 
 `diff --fail-on-risk` exits with code 2 when an update adds active content, adds
@@ -137,12 +147,12 @@ workflow before approving an update.
 ### Install, verify, and remove
 
 ```sh
-skillgate install <id> --dest <skills-dir> --approve <id> \
+skillquarantine install <id> --dest <skills-dir> --approve <id> \
   [--allow-code] [--accept-risk <id>] [--name <folder-name>] [--json]
 
-skillgate verify --dest <skills-dir> [--name <folder-name>] [--json]
+skillquarantine verify --dest <skills-dir> [--name <folder-name>] [--json]
 
-skillgate uninstall <folder-name> --dest <skills-dir> \
+skillquarantine uninstall <folder-name> --dest <skills-dir> \
   --approve <id> [--json]
 ```
 
@@ -152,29 +162,29 @@ Safety gates:
 - Scripts, source code, binaries, active markup, archives, and package lifecycle
   hooks require `--allow-code`.
 - High or critical static findings require `--accept-risk <exact-id>`.
-- SkillGate refuses to overwrite an unmanaged folder.
+- SkillQuarantine refuses to overwrite an unmanaged folder.
 - An existing managed folder must pass verification before an update replaces it.
 - Installation strips execute permission from installed files.
 - File writes are staged inside the destination and atomically renamed.
 
 `verify` compares installed paths, sizes, SHA-256 values, and execute bits with
-`.skillgate-lock.json`. It reports missing, modified, added, mode-changed, and
+`.skillquarantine-lock.json`. It reports missing, modified, added, mode-changed, and
 symlinked content. Exit code 2 means verification failed.
 
 ## Manifest ID and lock
 
-For each file, SkillGate computes SHA-256 over its exact bytes. The content
+For each file, SkillQuarantine computes SHA-256 over its exact bytes. The content
 digest is SHA-256 over canonical JSON containing:
 
 ```text
 path, byte length, and SHA-256 for every file in sorted order
 ```
 
-The manifest ID is `sg1_` plus the first 128 bits of that digest. Source labels,
+The manifest ID is `sq1_` plus the first 128 bits of that digest. Source labels,
 timestamps, findings, and the rules version do not change the ID. Re-running
 `examine` against the same bytes therefore produces the same approval target.
 
-The destination's `.skillgate-lock.json` records the approved manifest ID,
+The destination's `.skillquarantine-lock.json` records the approved manifest ID,
 source revision, file digests, and consent flags. Treat the lock as an integrity
 baseline: if an attacker can rewrite both installed files and the lock before
 `verify`, they can replace the baseline. Commit or otherwise protect the lock
@@ -182,7 +192,7 @@ where that matters.
 
 ## Threat model and limitations
 
-### SkillGate is designed to catch
+### SkillQuarantine is designed to catch
 
 - a branch or tag changing between review and download;
 - symlinks, path traversal, archive bombs, duplicate/case-colliding paths, and
@@ -195,7 +205,7 @@ where that matters.
 - accidental installation of active content;
 - unapproved updates and post-install file changes when the lock is intact.
 
-### SkillGate does not claim
+### SkillQuarantine does not claim
 
 - that a skill with zero findings is safe;
 - to sandbox the Agent that later reads an approved skill;
@@ -217,8 +227,8 @@ inside a separate operating-system sandbox or disposable environment.
   `{ "type": "local" }`.
 - GitHub manifests record the repository, requested ref, resolved ref, commit,
   and optional subdirectory.
-- No telemetry, analytics, accounts, or remote SkillGate service are used.
-- The default quarantine is `~/.skillgate`; override it with `SKILLGATE_HOME`.
+- No telemetry, analytics, accounts, or remote SkillQuarantine service are used.
+- The default quarantine is `~/.skillquarantine`; override it with `SKILLQUARANTINE_HOME`.
 
 ## Development
 
@@ -235,7 +245,7 @@ rollback, update diffs, tamper detection, and CLI exit codes.
 
 ## AI assistance disclosure
 
-SkillGate is being created from scratch with **Codex (OpenAI)** assistance. AI
+SkillQuarantine is being created from scratch with **Codex (OpenAI)** assistance. AI
 participation is disclosed here and in public collaboration where it materially
 helped produce the work. The project does not impersonate a human maintainer,
 hide automation, buy or exchange engagement, or claim that static analysis

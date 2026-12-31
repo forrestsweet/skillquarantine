@@ -17,18 +17,18 @@ import {
 } from "./util.mjs";
 import { manifestIdForDigest } from "./manifest.mjs";
 
-export function skillgateHome(env = process.env) {
-  if (env.SKILLGATE_HOME) {
-    return path.resolve(env.SKILLGATE_HOME);
+export function skillquarantineHome(env = process.env) {
+  if (env.SKILLQUARANTINE_HOME) {
+    return path.resolve(env.SKILLQUARANTINE_HOME);
   }
-  return path.join(homedir(), ".skillgate");
+  return path.join(homedir(), ".skillquarantine");
 }
 
 export function manifestDirectory(id, env = process.env) {
-  if (!/^sg1_[0-9a-f]{32}$/.test(id)) {
-    throw new IntegrityError("Manifest ID must look like sg1_ followed by 32 lowercase hex digits");
+  if (!/^sq1_[0-9a-f]{32}$/.test(id)) {
+    throw new IntegrityError("Manifest ID must look like sq1_ followed by 32 lowercase hex digits");
   }
-  return path.join(skillgateHome(env), "manifests", id);
+  return path.join(skillquarantineHome(env), "manifests", id);
 }
 
 function manifestPath(id, env) {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/forrestsweet/skillgate/blob/main/schemas/manifest.schema.json",
-  "title": "SkillGate manifest",
+  "$id": "https://github.com/forrestsweet/skillquarantine/blob/main/schemas/manifest.schema.json",
+  "title": "SkillQuarantine manifest",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -18,14 +18,14 @@
   ],
   "properties": {
     "schemaVersion": { "const": 1 },
-    "id": { "type": "string", "pattern": "^sg1_[0-9a-f]{32}$" },
+    "id": { "type": "string", "pattern": "^sq1_[0-9a-f]{32}$" },
     "contentDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "createdAt": { "type": "string", "format": "date-time" },
     "tool": {
       "type": "object",
       "required": ["name", "version", "rulesVersion"],
       "properties": {
-        "name": { "const": "skillgate" },
+        "name": { "const": "skillquarantine" },
         "version": { "type": "string" },
         "rulesVersion": { "type": "integer" }
       }

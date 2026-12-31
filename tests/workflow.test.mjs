@@ -22,7 +22,11 @@ import {
   verifyInstalledSkills
 } from "../src/install.mjs";
 import { resolveGithubRef } from "../src/source.mjs";
-import { loadManifest, loadQuarantine } from "../src/store.mjs";
+import {
+  loadManifest,
+  loadQuarantine,
+  manifestDirectory
+} from "../src/store.mjs";
 import { LIMITS, readJsonFile, readRegularFileNoFollow } from "../src/util.mjs";
 import { examineSource } from "../src/workflow.mjs";
 import {
@@ -47,7 +51,7 @@ async function git(args, cwd) {
 test("examine stores a portable manifest and loadQuarantine verifies all bytes", async (t) => {
   const home = await makeTempDir();
   await cleanupTemp(t, home);
-  const env = { SKILLGATE_HOME: home };
+  const env = { SKILLQUARANTINE_HOME: home };
   const { manifest } = await examineSource(cleanExample, {}, env);
   const loaded = await loadManifest(manifest.id, env);
   assert.equal(loaded.id, manifest.id);
@@ -62,6 +66,13 @@ test("examine stores a portable manifest and loadQuarantine verifies all bytes",
   );
 });
 
+test("0.2 manifest storage rejects the legacy SkillGate ID prefix", () => {
+  assert.throws(
+    () => manifestDirectory(`sg1_${"0".repeat(32)}`, {}),
+    /sq1_/
+  );
+});
+
 test("local ingestion refuses symlinks and invalid path roots", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
@@ -70,7 +81,7 @@ test("local ingestion refuses symlinks and invalid path roots", async (t) => {
   });
   await symlink("/etc/passwd", path.join(root, "leak"));
   await assert.rejects(
-    () => examineSource(root, {}, { SKILLGATE_HOME: path.join(root, "home") }),
+    () => examineSource(root, {}, { SKILLQUARANTINE_HOME: path.join(root, "home") }),
     /Refusing symbolic link/
   );
   await assert.rejects(
@@ -124,7 +135,7 @@ test("JSON reader rejects symbolic links, oversized files, and malformed input",
 test("install requires exact approval, installs without execute bits, and verifies", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const { manifest } = await examineSource(cleanExample, {}, env);
 
@@ -134,7 +145,7 @@ test("install requires exact approval, installs without execute bits, and verifi
         {
           id: manifest.id,
           dest: destination,
-          approve: "sg1_00000000000000000000000000000000"
+          approve: "sq1_00000000000000000000000000000000"
         },
         env
       ),
@@ -161,7 +172,7 @@ test("install requires exact approval, installs without execute bits, and verifi
 test("high-risk and active-content skill remains blocked until both exact gates are supplied", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const { manifest } = await examineSource(riskyExample, {}, env);
 
@@ -202,7 +213,7 @@ test("high-risk and active-content skill remains blocked until both exact gates 
 test("verify reports modified, added, missing, mode-changed, and symlinked files", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const { manifest } = await examineSource(cleanExample, {}, env);
   const installed = await installSkill(
@@ -243,7 +254,7 @@ test("verify reports modified, added, missing, mode-changed, and symlinked files
 test("updated managed skill installs only if the old installation still verifies", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const source = path.join(root, "source");
   await writeTree(source, {
@@ -293,7 +304,7 @@ test("updated managed skill installs only if the old installation still verifies
 test("committed install stays consistent when backup cleanup fails", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const source = path.join(root, "source");
   await writeTree(source, {
@@ -327,7 +338,7 @@ test("committed install stays consistent when backup cleanup fails", async (t) =
   );
 
   const backups = (await readdir(destination)).filter((name) =>
-    name.startsWith(".skillgate-backup-")
+    name.startsWith(".skillquarantine-backup-")
   );
   assert.equal(backups.length, 1);
   for (const name of backups) {
@@ -338,7 +349,7 @@ test("committed install stays consistent when backup cleanup fails", async (t) =
 test("committed uninstall ignores trash cleanup failure after updating the lock", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const source = path.join(root, "source");
   await writeTree(source, {
@@ -362,7 +373,7 @@ test("committed uninstall ignores trash cleanup failure after updating the lock"
   assert.equal((await loadLock(destination)).skills[installed.name], undefined);
 
   const trash = (await readdir(destination)).filter((name) =>
-    name.startsWith(".skillgate-remove-")
+    name.startsWith(".skillquarantine-remove-")
   );
   assert.equal(trash.length, 1);
   await chmod(path.join(destination, trash[0], "protected"), 0o700);
@@ -371,7 +382,7 @@ test("committed uninstall ignores trash cleanup failure after updating the lock"
 test("lock loader rejects unsafe, duplicate, and oversized file records", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   const { manifest } = await examineSource(cleanExample, {}, env);
   await installSkill(
@@ -379,7 +390,7 @@ test("lock loader rejects unsafe, duplicate, and oversized file records", async 
     env
   );
 
-  const lockPath = path.join(destination, ".skillgate-lock.json");
+  const lockPath = path.join(destination, ".skillquarantine-lock.json");
   const valid = await loadLock(destination);
   const record = valid.skills["release-checklist"];
   const cases = [
@@ -451,7 +462,7 @@ test("lock loader rejects unsafe, duplicate, and oversized file records", async 
 test("refuses to overwrite an unmanaged target and supports approved uninstall", async (t) => {
   const root = await makeTempDir();
   await cleanupTemp(t, root);
-  const env = { SKILLGATE_HOME: path.join(root, "home") };
+  const env = { SKILLQUARANTINE_HOME: path.join(root, "home") };
   const destination = path.join(root, "skills");
   await mkdir(path.join(destination, "release-checklist"), { recursive: true });
   const { manifest } = await examineSource(cleanExample, {}, env);
@@ -492,7 +503,7 @@ test("refuses to overwrite an unmanaged target and supports approved uninstall",
 test("diff reports active additions, capability changes, and new high-risk findings", async (t) => {
   const home = await makeTempDir();
   await cleanupTemp(t, home);
-  const env = { SKILLGATE_HOME: home };
+  const env = { SKILLQUARANTINE_HOME: home };
   const clean = await examineSource(cleanExample, {}, env);
   const risky = await examineSource(riskyExample, {}, env);
   const diff = diffManifests(clean.manifest, risky.manifest);
@@ -505,9 +516,9 @@ test("diff reports active additions, capability changes, and new high-risk findi
 
 test("GitHub reference parser validates owner/repo shapes", async () => {
   const { parseGithubReference } = await import("../src/source.mjs");
-  assert.deepEqual(parseGithubReference("forrestsweet/skillgate@v0.1.0"), {
+  assert.deepEqual(parseGithubReference("forrestsweet/skillquarantine@v0.1.0"), {
     owner: "forrestsweet",
-    repo: "skillgate",
+    repo: "skillquarantine",
     ref: "v0.1.0"
   });
   assert.equal(parseGithubReference("../local/path"), null);
@@ -526,9 +537,9 @@ test("annotated tags resolve to their peeled commit", async (t) => {
   });
   const identity = [
     "-c",
-    "user.name=SkillGate Test",
+    "user.name=SkillQuarantine Test",
     "-c",
-    "user.email=skillgate@example.invalid"
+    "user.email=skillquarantine@example.invalid"
   ];
   await git([...identity, "add", "SKILL.md"], source);
   await git([...identity, "commit", "-q", "-m", "fixture"], source);
@@ -556,11 +567,11 @@ test("CLI enforces risk exit codes, JSON output, approval, verification, and tam
   const root = await makeTempDir();
   await cleanupTemp(t, root);
   const env = {
-    SKILLGATE_HOME: path.join(root, "home")
+    SKILLQUARANTINE_HOME: path.join(root, "home")
   };
   const rules = await runCli(["rules", "--json"], { env });
   assert.equal(rules.exitCode, 0);
-  assert.ok(JSON.parse(rules.stdout).some((rule) => rule.id === "SG003"));
+  assert.ok(JSON.parse(rules.stdout).some((rule) => rule.id === "SQ003"));
 
   const risky = await runCli(
     ["examine", riskyExample, "--json", "--fail-on", "high"],
@@ -582,7 +593,7 @@ test("CLI enforces risk exit codes, JSON output, approval, verification, and tam
       "--dest",
       destination,
       "--approve",
-      "sg1_00000000000000000000000000000000"
+      "sq1_00000000000000000000000000000000"
     ],
     { env }
   );

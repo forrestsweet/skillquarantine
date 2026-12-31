@@ -1,10 +1,10 @@
 {
-  "name": "skillgate",
-  "version": "0.1.1",
+  "name": "skillquarantine",
+  "version": "0.2.0",
   "description": "Quarantine, inspect, and approve third-party Agent Skills before installation.",
   "type": "module",
   "bin": {
-    "skillgate": "bin/skillgate.mjs"
+    "skillquarantine": "bin/skillquarantine.mjs"
   },
   "files": [
     "bin",
@@ -13,6 +13,7 @@
     "schemas",
     "docs",
     "examples",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE",
     "SECURITY.md",
@@ -20,8 +21,8 @@
   ],
   "scripts": {
     "test": "node --test",
-    "check": "node --check bin/skillgate.mjs && node --check src/cli.mjs && node --check src/analyzer.mjs && node --check src/tar.mjs && node --check src/workflow.mjs",
-    "smoke": "node bin/skillgate.mjs rules"
+    "check": "node --check bin/skillquarantine.mjs && node --check src/cli.mjs && node --check src/analyzer.mjs && node --check src/tar.mjs && node --check src/workflow.mjs",
+    "smoke": "node bin/skillquarantine.mjs rules"
   },
   "engines": {
     "node": ">=20"

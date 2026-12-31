@@ -1,6 +1,6 @@
 # Contributing
 
-SkillGate is intentionally small: Node.js 20+, no runtime dependencies, and no
+SkillQuarantine is intentionally small: Node.js 20+, no runtime dependencies, and no
 telemetry.
 
 ## Development
