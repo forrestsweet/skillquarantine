@@ -48,7 +48,20 @@ SkillQuarantine adds a small review boundary:
 
 ## Quick start
 
-SkillQuarantine is not published to npm. Run it from a checkout:
+SkillQuarantine is not published to npm, but npm can run a reviewed Git
+commit directly. This first command needs Node.js 20+ and Git, and does not
+install SkillQuarantine globally:
+
+```sh
+npx --yes github:forrestsweet/skillquarantine#c38a723ffac46d4e502b76c64730eef079fb05e1 examine forrestsweet/skillquarantine@v0.3.0 --path examples/clean-skill --fail-on high
+```
+
+The second `@v0.3.0` identifies the skill source being inspected;
+SkillQuarantine resolves it to the immutable commit shown in the report.
+Replace the commit after `#` with the reviewed SkillQuarantine release
+commit when upgrading the tool itself.
+
+To run from a local checkout instead:
 
 ```sh
 git clone https://github.com/forrestsweet/skillquarantine.git
